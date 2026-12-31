@@ -34,27 +34,22 @@ h1,#pt{font-size:clamp(26px,3vw,40px);font-weight:600;color:var(--a)}
 .vc{background:var(--s);border-radius:var(--r);overflow:hidden}
 .th{aspect-ratio:16/9;background:var(--s2) center/cover;display:flex;align-items:center;justify-content:center;font-size:48px}
 .tt{padding:12px 14px;font-size:clamp(15px,1.7vw,22px);line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-#vw{flex:1;min-height:0;margin:0 48px;position:relative;background:#000;border-radius:14px;overflow:hidden}
+#pl .hdr{padding:12px 20px 10px}#vw{flex:1;min-height:0;margin:0 20px;position:relative;background:#000;border-radius:12px;overflow:hidden}
 video{width:100%;height:100%;object-fit:contain;display:block}
 .pp{position:absolute;inset:0;display:none;align-items:center;justify-content:center;font-size:110px;background:rgba(0,0,0,.35);pointer-events:none}
 .paused .pp{display:flex}
-.ctl{padding:16px 48px 24px;display:flex;flex-direction:column;gap:14px;flex-shrink:0}
-.bar{display:flex;align-items:center;gap:16px;font-size:22px;color:var(--m)}
-input[type=range]{flex:1;-webkit-appearance:none;height:16px;border-radius:8px;background:var(--s2)}
-input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:48px;height:48px;border-radius:50%;background:var(--a)}
-.row{display:flex;justify-content:center;gap:28px}
-.big{padding:10px 44px;font-size:38px}
+.ctl{padding:12px 20px 14px;display:flex;justify-content:space-between;flex-shrink:0}.btn.off{opacity:.3;pointer-events:none}
 .cr,.ci{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:10px 0;font-size:22px}
 .cr{margin-top:18px;border-top:2px solid var(--s2)}
 .ci{color:var(--m);font-size:18px;padding:4px 0 4px 20px}
+.cg:not(.o) .cl{display:none}.cg b::before{content:'▸ '}.cg.o b::before{content:'▾ '}.cr b{flex:1;padding:14px 0}
 .x{background:none;border:0;color:#e07070;font-size:28px;padding:6px 14px}
 </style></head><body>
 <div id="home" class="scr on"><div class="hdr"><h1 id="h1">Was möchtest du schauen?</h1><span id="clk"></span></div><div class="cats" id="cats"></div></div>
 <div id="lst" class="scr"><div class="hdr"><h1 id="lt"></h1><button class="btn" id="b1">← Zurück</button></div><div class="vlist"><div class="vgrid" id="vg"></div></div></div>
 <div id="pl" class="scr"><div class="hdr"><div id="pt"></div><button class="btn" id="b2">← Zurück</button></div>
 <div id="vw"><video id="v" playsinline webkit-playsinline disablepictureinpicture x-webkit-airplay="deny"></video><div class="pp">▶</div></div>
-<div class="ctl"><div class="bar"><span id="tc">0:00</span><input type="range" id="sl" min="0" max="1000" value="0"><span id="td">0:00</span></div>
-<div class="row"><button class="btn big" id="pv">⏮</button><button class="btn big" id="pp">⏯</button><button class="btn big" id="nx">⏭</button></div></div></div>
+<div class="ctl"><button class="btn" id="pv">‹ Vorheriges</button><button class="btn" id="nx">Nächstes ›</button></div></div>
 <div id="cg" class="scr"><div class="hdr"><h1>Betreuer-Bereich</h1><button class="btn" id="b3">Schließen</button></div><div class="vlist" id="cgb"></div></div>
 <script>
 'use strict';
@@ -90,7 +85,7 @@ function openCat(id,l,i){
 /* Player */
 const vid=$('v');
 async function play(k){
-  cur.i=k;const m=cur.list[k];$('pt').textContent=m.title;show('pl');
+  cur.i=k;const m=cur.list[k];$('pt').textContent=m.title;show('pl');$('pv').classList.toggle('off',k==0);$('nx').classList.toggle('off',k+1>=cur.list.length);
   const f=await tx(['f'],'readonly',t=>t.objectStore('f').get(m.id));
   if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(f);vid.src=url;vid.play().catch(()=>{})}
 function stop(){vid.pause();vid.removeAttribute('src');vid.load();if(url){URL.revokeObjectURL(url);url=0}}
@@ -99,12 +94,8 @@ vid.onended=next;
 vid.onerror=()=>{if($('pl').classList.contains('on')&&vid.getAttribute('src'))setTimeout(next,1500)};
 vid.onplay=()=>$('vw').classList.remove('paused');
 vid.onpause=()=>{if(!vid.ended)$('vw').classList.add('paused')};
-let drag=0;
-vid.ontimeupdate=()=>{$('tc').textContent=fmt(vid.currentTime);$('td').textContent=fmt(vid.duration);if(!drag&&vid.duration)$('sl').value=vid.currentTime/vid.duration*1000};
-$('sl').onpointerdown=()=>drag=1;$('sl').onpointerup=()=>drag=0;
-$('sl').oninput=e=>{if(vid.duration)vid.currentTime=e.target.value/1000*vid.duration};
-$('vw').onclick=$('pp').onclick=()=>vid.paused?vid.play():vid.pause();
-$('pv').onclick=()=>play(Math.max(0,cur.i-1));
+$('vw').onclick=()=>vid.paused?vid.play():vid.pause();
+$('pv').onclick=()=>cur.i>0&&play(cur.i-1);
 $('nx').onclick=()=>cur.i+1<cur.list.length&&play(cur.i+1);
 $('b1').onclick=home;$('b2').onclick=toList;
 
@@ -114,14 +105,16 @@ let lp;const h=$('h1');
 ['touchend','touchcancel','mouseup','mouseleave'].forEach(e=>h.addEventListener(e,()=>clearTimeout(lp)));
 $('b3').onclick=home;
 const st=m=>{const e=$('st');if(e)e.textContent=m};
+const opn=new Set();
 async function cg(){
-  const e=await(navigator.storage&&navigator.storage.estimate?navigator.storage.estimate():0),gb=x=>(x/1e9).toFixed(1);
-  let s=`<p class="nt">${e?`Speicher: ${gb(e.usage)} GB belegt (frei ca. ${gb(e.quota-e.usage)} GB)`:''}</p><p class="nt" id="st"></p>`;
+  let e=null;try{e=await navigator.storage.estimate()}catch(x){}
+  const gb=x=>(x/1e9).toFixed(1).replace('.',','),tot=V.reduce((a,v)=>a+v.size,0);
+  let s=`<p class="nt">Videos in der App: ${V.length} (${gb(tot)} GB)<br>${e&&e.quota?`Für die App verfügbar: ca. ${gb(Math.max(0,e.quota-(e.usage||0)))} GB (Schätzung von iOS)`:'Den freien Speicher meldet iOS nicht.'}<br>Freier Gerätespeicher: Einstellungen → Allgemein → iPad-Speicher.</p><p class="nt" id="st"></p>`;
   for(const[id,l,i]of KATS){const a=V.filter(v=>v.cat==id).sort(srt);
-    s+=`<div class="cr"><b>${i} ${l} (${a.length})</b><label class="btn">＋ Videos<input type="file" accept="video/*" multiple hidden data-c="${id}"></label></div>`+a.map(v=>`<div class="ci"><span>${esc(v.title)}</span><button class="x" data-d="${v.id}">✕</button></div>`).join('')}
+    s+=`<div class="cg${opn.has(id)?' o':''}"><div class="cr"><b data-t="${id}">${i} ${l} (${a.length})</b><label class="btn">＋ Videos<input type="file" accept="video/*" multiple hidden data-c="${id}"></label></div><div class="cl">`+a.map(v=>`<div class="ci"><span>${esc(v.title)}</span><button class="x" data-d="${v.id}">✕</button></div>`).join('')+'</div></div>'}
   $('cgb').innerHTML=s;show('cg')}
 $('cgb').onchange=e=>{if(e.target.dataset.c){const f=[...e.target.files];imp(e.target.dataset.c,f)}};
-$('cgb').onclick=async e=>{const d=e.target.dataset.d;if(d&&confirm('Dieses Video löschen?')){await tx(['v','f'],'readwrite',t=>{t.objectStore('v').delete(+d);t.objectStore('f').delete(+d)});await refresh();cg()}};
+$('cgb').onclick=async e=>{const t=e.target.closest('[data-t]');if(t){const g=t.closest('.cg');g.classList.toggle('o');g.classList.contains('o')?opn.add(t.dataset.t):opn.delete(t.dataset.t);return}const d=e.target.dataset.d;if(d&&confirm('Dieses Video löschen?')){await tx(['v','f'],'readwrite',t=>{t.objectStore('v').delete(+d);t.objectStore('f').delete(+d)});await refresh();cg()}};
 async function imp(cat,files){
   let msg='Fertig.';
   for(const[n,f]of files.entries()){st(`Importiere ${n+1}/${files.length}: ${f.name}`);
