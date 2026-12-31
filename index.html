@@ -116,11 +116,12 @@ async function cg(){
 $('cgb').onchange=e=>{if(e.target.dataset.c){const f=[...e.target.files];imp(e.target.dataset.c,f)}};
 $('cgb').onclick=async e=>{const t=e.target.closest('[data-t]');if(t){const g=t.closest('.cg');g.classList.toggle('o');g.classList.contains('o')?opn.add(t.dataset.t):opn.delete(t.dataset.t);return}const d=e.target.dataset.d;if(d&&confirm('Dieses Video löschen?')){await tx(['v','f'],'readwrite',t=>{t.objectStore('v').delete(+d);t.objectStore('f').delete(+d)});await refresh();cg()}};
 async function imp(cat,files){
-  let msg='Fertig.';
-  for(const[n,f]of files.entries()){st(`Importiere ${n+1}/${files.length}: ${f.name}`);
+  if(files.length>10&&!confirm('Besser höchstens 10 Videos auf einmal importieren. Trotzdem fortfahren?'))return;
+  let msg='Fertig.',wl=null;try{wl=await navigator.wakeLock.request('screen')}catch(x){}
+  for(const[n,f]of files.entries()){st(`Importiere ${n+1}/${files.length}: ${f.name} – App geöffnet lassen!`);
     if(V.some(v=>v.cat==cat&&v.name==f.name&&v.size==f.size))continue;
     try{await addVideo({cat,name:f.name,size:f.size,title:ttl(f.name),th:await thumb(f)},f)}catch(x){msg='Fehler (Speicher voll?) bei: '+f.name;break}}
-  await refresh();await cg();st(msg)}
+  try{wl&&await wl.release()}catch(x){}await refresh();await cg();st(msg)}
 function thumb(f){return new Promise(ok=>{
   const u=URL.createObjectURL(f),v=document.createElement('video');v.muted=true;v.playsInline=true;v.preload='metadata';v.style.cssText='position:fixed;width:1px;height:1px;opacity:0';
   const end=d=>{clearTimeout(t);URL.revokeObjectURL(u);v.remove();ok(d)},t=setTimeout(()=>end(''),10000);
